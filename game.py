@@ -109,25 +109,45 @@ class Game:
     def spawn_unit(self, team, unit_type):
         nest = self.player_nest if team == 'player' else self.enemy_nest
         
-        print(f"[DEBUG] Attempting to spawn {unit_type} for {team}")
-        print(f"[DEBUG] Resources: {nest.resources}, Cooldown: {nest.spawn_cooldown}")
+        cost = {
+            'ant': config.ANT_COST,
+            'bee': config.BEE_COST,
+            'ladybug': config.LADYBUG_COST
+        }.get(unit_type, 0)
         
-        if nest.can_spawn(unit_type):
-            print(f"[DEBUG] Can spawn: yes, checking cooldown...")
-            unit = nest.spawn_unit(unit_type)
-            if unit:
-                if team == 'player':
-                    self.player_units.append(unit)
-                else:
-                    self.enemy_units.append(unit)
-                self.all_units.append(unit)
-                print(f"[DEBUG] Successfully spawned {unit_type} at ({unit.x}, {unit.y})")
-                return True
+        unit_name = {
+            'ant': '蚂蚁',
+            'bee': '蜜蜂',
+            'ladybug': '瓢虫'
+        }.get(unit_type, unit_type)
+        
+        print(f"\n[生成请求] 尝试生成 {unit_name} 为 {team}")
+        print(f"  - 当前资源: {nest.resources}, 需要: {cost}")
+        print(f"  - 冷却时间: {nest.spawn_cooldown} 帧 (约 {nest.spawn_cooldown // 60} 秒)")
+        
+        if nest.resources < cost:
+            print(f"  [失败] 资源不足! 需要 {cost}, 当前只有 {nest.resources}")
+            return False
+        
+        if nest.spawn_cooldown > 0:
+            print(f"  [失败] 冷却中! 请等待 {nest.spawn_cooldown // 60} 秒")
+            return False
+        
+        print(f"  [检查通过] 资源和冷却都满足条件")
+        unit = nest.spawn_unit(unit_type)
+        
+        if unit:
+            if team == 'player':
+                self.player_units.append(unit)
             else:
-                print(f"[DEBUG] Failed to spawn: cooldown active ({nest.spawn_cooldown})")
+                self.enemy_units.append(unit)
+            self.all_units.append(unit)
+            print(f"  [成功] {unit_name} 已生成在位置 ({int(unit.x)}, {int(unit.y)})")
+            print(f"  [当前统计] 我方单位: {len(self.player_units)}, 敌方单位: {len(self.enemy_units)}")
+            return True
         else:
-            print(f"[DEBUG] Cannot spawn: not enough resources (need {config.ANT_COST if unit_type == 'ant' else config.BEE_COST if unit_type == 'bee' else config.LADYBUG_COST})")
-        return False
+            print(f"  [意外失败] Nest.spawn_unit 返回 None")
+            return False
     
     def handle_events(self):
         for event in pygame.event.get():
@@ -138,11 +158,25 @@ class Game:
                 if event.type == pygame.MOUSEBUTTONDOWN:
                     if event.button == 1:
                         mouse_pos = pygame.mouse.get_pos()
-                        for button in self.buttons:
-                            button.click(mouse_pos)
+                        print(f"\n[鼠标点击] 位置: ({mouse_pos[0]}, {mouse_pos[1]})")
+                        
+                        button_clicked = False
+                        for i, button in enumerate(self.buttons):
+                            button_name = ["蚂蚁按钮", "蜜蜂按钮", "瓢虫按钮"][i]
+                            is_hovered = button.is_hovered(mouse_pos)
+                            print(f"  [检查按钮 {i+1}] {button_name}: 区域 x={button.x}-{button.x+button.width}, y={button.y}-{button.y+button.height}, 命中={is_hovered}")
+                            
+                            if is_hovered:
+                                print(f"  [点击按钮] {button_name}")
+                                button.click(mouse_pos)
+                                button_clicked = True
+                        
+                        if not button_clicked:
+                            print(f"  [未命中] 点击位置不在任何按钮区域内")
             else:
                 if event.type == pygame.KEYDOWN:
                     if event.key == pygame.K_r:
+                        print("[键盘事件] R键按下，重置游戏")
                         self.reset()
         
         return True

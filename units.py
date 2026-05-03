@@ -58,9 +58,11 @@ class Unit:
         closest_enemy = None
         closest_distance = float('inf')
         
+        enemy_units_found = []
         for unit in units:
             if unit.team != self.team and unit.health > 0:
                 dist = self.get_distance(unit.x, unit.y)
+                enemy_units_found.append((unit, dist))
                 if dist < closest_distance:
                     closest_distance = dist
                     closest_enemy = unit
@@ -76,14 +78,34 @@ class Unit:
     
     def attack(self, target):
         if self.attack_cooldown <= 0:
+            target_type = type(target).__name__
             if hasattr(target, 'take_damage'):
+                old_health = target.health if hasattr(target, 'health') else 0
                 target.take_damage(self.damage)
+                new_health = target.health if hasattr(target, 'health') else 0
+                
+                target_info = ""
+                if target_type == 'Unit':
+                    target_info = f"{target.unit_type} (队伍:{target.team})"
+                elif target_type == 'Nest':
+                    target_info = f"Nest (队伍:{target.team})"
+                
+                print(f"[战斗] {self.unit_type}({self.team}) 攻击了 {target_info}")
+                print(f"       伤害: {self.damage}, 目标生命值: {old_health} -> {new_health}")
+            
             self.attack_cooldown = config.ATTACK_COOLDOWN
     
     def take_damage(self, damage):
+        old_health = self.health
         self.health -= damage
         if self.health < 0:
             self.health = 0
+        
+        print(f"[受伤] {self.unit_type}({self.team}) 受到 {damage} 点伤害!")
+        print(f"       生命值: {old_health} -> {self.health}")
+        
+        if self.health <= 0:
+            print(f"[死亡] {self.unit_type}({self.team}) 被消灭了!")
     
     def update(self, units, nests, resources):
         if self.attack_cooldown > 0:
@@ -91,6 +113,13 @@ class Unit:
         
         if self.target is None or (hasattr(self.target, 'health') and self.target.health <= 0):
             self.target = self.find_target(units, nests)
+            if self.target:
+                target_type = type(self.target).__name__
+                target_info = ""
+                if target_type == 'Unit':
+                    target_info = f"{self.target.unit_type}({self.target.team}"
+                elif target_type == 'Nest':
+                    target_info = f"Nest({self.target.team})"
         
         if self.target:
             if hasattr(self.target, 'x') and hasattr(self.target, 'y'):

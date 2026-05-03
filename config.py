@@ -1,5 +1,6 @@
 import pygame
 import sys
+import os
 
 SCREEN_WIDTH = 1200
 SCREEN_HEIGHT = 700
@@ -49,33 +50,143 @@ INITIAL_RESOURCES = 100
 NEST_HEALTH = 500
 NEST_SIZE = 80
 
-SPAWN_INTERVAL = 180
+SPAWN_INTERVAL = 60
+
+_font_cache = {}
+
+def get_windows_font_paths():
+    font_paths = []
+    
+    try:
+        windir = os.environ.get('WINDIR', 'C:\\Windows')
+        font_dir = os.path.join(windir, 'Fonts')
+        
+        font_candidates = [
+            'msyh.ttc',
+            'msyhbd.ttc',
+            'simhei.ttf',
+            'simsun.ttc',
+            'simkai.ttf',
+            'STKAITI.TTF',
+            'SIMLI.TTF',
+            'SIMYOU.TTF',
+        ]
+        
+        for font_name in font_candidates:
+            font_path = os.path.join(font_dir, font_name)
+            if os.path.exists(font_path):
+                font_paths.append(font_path)
+    except Exception as e:
+        print(f"[Font Error] Error checking Windows fonts: {e}")
+    
+    return font_paths
 
 def get_chinese_font(size):
-    font_names = [
-        'microsoftyahei',
-        'msyh',
-        'simhei',
-        'simsun',
-        'pingfang',
-        'stkaiti',
-        'arialunicode',
-    ]
+    global _font_cache
+    
+    cache_key = size
+    if cache_key in _font_cache:
+        return _font_cache[cache_key]
+    
+    print(f"[Font Debug] Trying to get Chinese font for size {size}")
+    
+    font = None
     
     if sys.platform == 'win32':
-        font_names = ['microsoftyahei', 'msyh', 'simhei', 'simsun'] + font_names
+        print("[Font Debug] Windows platform detected")
+        
+        font_paths = get_windows_font_paths()
+        print(f"[Font Debug] Found font paths: {font_paths}")
+        
+        for font_path in font_paths:
+            try:
+                print(f"[Font Debug] Trying font path: {font_path}")
+                font = pygame.font.Font(font_path, size)
+                
+                test_surface = font.render('蚂蚁蜜蜂瓢虫测试', True, BLACK)
+                width = test_surface.get_width()
+                
+                print(f"[Font Debug] Font render test: width={width}")
+                
+                if width > size * 2:
+                    print(f"[Font Debug] Successfully loaded font: {font_path}")
+                    _font_cache[cache_key] = font
+                    return font
+                else:
+                    print(f"[Font Debug] Font rendered width too small, skipping: {width}")
+            except Exception as e:
+                print(f"[Font Debug] Failed to load font {font_path}: {e}")
+                continue
+        
+        font_names = [
+            'microsoftyahei',
+            'msyh',
+            'simhei',
+            'simsun',
+            'stkaiti',
+        ]
+        
+        for font_name in font_names:
+            try:
+                print(f"[Font Debug] Trying SysFont: {font_name}")
+                font = pygame.font.SysFont(font_name, size)
+                
+                test_surface = font.render('蚂蚁蜜蜂瓢虫测试', True, BLACK)
+                width = test_surface.get_width()
+                
+                print(f"[Font Debug] SysFont render test: width={width}")
+                
+                if width > size * 2:
+                    print(f"[Font Debug] Successfully loaded SysFont: {font_name}")
+                    _font_cache[cache_key] = font
+                    return font
+            except Exception as e:
+                print(f"[Font Debug] Failed to load SysFont {font_name}: {e}")
+                continue
     
-    for font_name in font_names:
-        try:
-            font = pygame.font.SysFont(font_name, size)
-            test_surface = font.render('测试', True, BLACK)
-            if test_surface.get_width() > 0:
-                return font
-        except:
-            continue
+    if sys.platform == 'darwin':
+        font_names = [
+            'pingfang',
+            'stkaiti',
+            'apple symbols',
+        ]
+        for font_name in font_names:
+            try:
+                font = pygame.font.SysFont(font_name, size)
+                test_surface = font.render('测试', True, BLACK)
+                if test_surface.get_width() > 0:
+                    _font_cache[cache_key] = font
+                    return font
+            except:
+                continue
+    
+    try:
+        font_paths = pygame.font.get_fonts()
+        print(f"[Font Debug] Available fonts: {font_paths[:10] if font_paths else 'None'}")
+        
+        for font_name in font_paths[:20] if font_paths else []:
+            try:
+                if 'chinese' in font_name.lower() or 'cjk' in font_name.lower() or 'asian' in font_name.lower():
+                    font = pygame.font.SysFont(font_name, size)
+                    test_surface = font.render('测试', True, BLACK)
+                    if test_surface.get_width() > 0:
+                        _font_cache[cache_key] = font
+                        return font
+            except:
+                continue
+    except Exception as e:
+        print(f"[Font Error] Error getting font list: {e}")
+    
+    print("[Font Debug] All Chinese font attempts failed, using default font")
     
     try:
         default_font = pygame.font.Font(None, size)
+        _font_cache[cache_key] = default_font
         return default_font
     except:
-        return pygame.font.SysFont(None, size)
+        try:
+            default_font = pygame.font.SysFont(None, size)
+            _font_cache[cache_key] = default_font
+            return default_font
+        except:
+            return None
