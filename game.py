@@ -25,7 +25,7 @@ class Button:
         pygame.draw.rect(screen, self.current_color, (self.x, self.y, self.width, self.height), 0)
         pygame.draw.rect(screen, config.BLACK, (self.x, self.y, self.width, self.height), 2)
         
-        font = pygame.font.Font(None, 24)
+        font = config.get_chinese_font(22)
         text_surface = font.render(self.text, True, config.BLACK)
         text_rect = text_surface.get_rect(center=(self.x + self.width // 2, self.y + self.height // 2))
         screen.blit(text_surface, text_rect)
@@ -36,6 +36,7 @@ class Button:
     
     def click(self, mouse_pos):
         if self.is_hovered(mouse_pos) and self.action:
+            print(f"[DEBUG] Button clicked: {self.text}")
             return self.action()
         return None
 
@@ -63,9 +64,9 @@ class Game:
         self._setup_buttons()
         
         self.clock = pygame.time.Clock()
-        self.font_large = pygame.font.Font(None, 48)
-        self.font_medium = pygame.font.Font(None, 36)
-        self.font_small = pygame.font.Font(None, 24)
+        self.font_large = config.get_chinese_font(48)
+        self.font_medium = config.get_chinese_font(32)
+        self.font_small = config.get_chinese_font(22)
         
         self.game_time = 0
     
@@ -108,7 +109,11 @@ class Game:
     def spawn_unit(self, team, unit_type):
         nest = self.player_nest if team == 'player' else self.enemy_nest
         
+        print(f"[DEBUG] Attempting to spawn {unit_type} for {team}")
+        print(f"[DEBUG] Resources: {nest.resources}, Cooldown: {nest.spawn_cooldown}")
+        
         if nest.can_spawn(unit_type):
+            print(f"[DEBUG] Can spawn: yes, checking cooldown...")
             unit = nest.spawn_unit(unit_type)
             if unit:
                 if team == 'player':
@@ -116,7 +121,12 @@ class Game:
                 else:
                     self.enemy_units.append(unit)
                 self.all_units.append(unit)
+                print(f"[DEBUG] Successfully spawned {unit_type} at ({unit.x}, {unit.y})")
                 return True
+            else:
+                print(f"[DEBUG] Failed to spawn: cooldown active ({nest.spawn_cooldown})")
+        else:
+            print(f"[DEBUG] Cannot spawn: not enough resources (need {config.ANT_COST if unit_type == 'ant' else config.BEE_COST if unit_type == 'bee' else config.LADYBUG_COST})")
         return False
     
     def handle_events(self):

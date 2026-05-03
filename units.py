@@ -158,8 +158,13 @@ class Nest:
             return self.resources >= config.LADYBUG_COST
         return False
     
+    def is_ready_to_spawn(self, unit_type):
+        return self.can_spawn(unit_type) and self.spawn_cooldown <= 0
+    
     def spawn_unit(self, unit_type):
-        if self.can_spawn(unit_type) and self.spawn_cooldown <= 0:
+        print(f"[Nest.spawn_unit] Checking: can_spawn={self.can_spawn(unit_type)}, cooldown={self.spawn_cooldown}")
+        
+        if self.is_ready_to_spawn(unit_type):
             if unit_type == 'ant':
                 self.resources -= config.ANT_COST
             elif unit_type == 'bee':
@@ -169,8 +174,15 @@ class Nest:
             
             self.spawn_cooldown = config.SPAWN_INTERVAL
             
-            offset_x = self.size if self.team == 'player' else -self.size
-            return Unit(self.x + offset_x, self.y, self.team, unit_type)
+            offset_x = self.size // 2 + 20 if self.team == 'player' else -(self.size // 2 + 20)
+            spawn_x = self.x + offset_x
+            spawn_y = self.y
+            
+            print(f"[Nest.spawn_unit] Spawning {unit_type} at ({spawn_x}, {spawn_y})")
+            
+            return Unit(spawn_x, spawn_y, self.team, unit_type)
+        else:
+            print(f"[Nest.spawn_unit] Failed to spawn: can_spawn={self.can_spawn(unit_type)}, cooldown={self.spawn_cooldown}")
         return None
     
     def update(self):

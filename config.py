@@ -1,4 +1,5 @@
 import pygame
+import sys
 
 SCREEN_WIDTH = 1200
 SCREEN_HEIGHT = 700
@@ -49,3 +50,32 @@ NEST_HEALTH = 500
 NEST_SIZE = 80
 
 SPAWN_INTERVAL = 180
+
+def get_chinese_font(size):
+    font_names = [
+        'microsoftyahei',
+        'msyh',
+        'simhei',
+        'simsun',
+        'pingfang',
+        'stkaiti',
+        'arialunicode',
+    ]
+    
+    if sys.platform == 'win32':
+        font_names = ['microsoftyahei', 'msyh', 'simhei', 'simsun'] + font_names
+    
+    for font_name in font_names:
+        try:
+            font = pygame.font.SysFont(font_name, size)
+            test_surface = font.render('测试', True, BLACK)
+            if test_surface.get_width() > 0:
+                return font
+        except:
+            continue
+    
+    try:
+        default_font = pygame.font.Font(None, size)
+        return default_font
+    except:
+        return pygame.font.SysFont(None, size)
